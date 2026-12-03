@@ -286,7 +286,23 @@ function escapeText(s){
  d.textContent=s;
  return d.innerHTML;
 }
-</script>
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyB_7GR9xJ6smpqMevdXQla0GuHyyYWrQCI",
+  authDomain: "amigo-chat-21023.firebaseapp.com",
+  projectId: "amigo-chat-21023",
+  storageBucket: "amigo-chat-21023.firebasestorage.app",
+  messagingSenderId: "186977673034",
+  appId: "1:186977673034:web:591cd2907563b0d2502bb3"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);</script>
 </body>
   </html>
   
