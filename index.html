@@ -1,315 +1,393 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AmigoChat - Complete App</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #111a21;
-            color: #e0e0e0;
-            margin: 0;
-            display: flex;
-            justify-content: center;
-        }
-        .phone-frame {
-            width: 100%;
-            max-width: 400px;
-            height: 100vh;
-            background-color: #0b141a;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
-            position: relative;
-            overflow: hidden;
-        }
-        .screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            background-color: #0b141a;
-            z-index: 1;
-        }
-        .screen.active {
-            display: flex;
-            z-index: 10;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AmigoChat</title>
 
-        /* 1. Login Screen */
-        .login-card {
-            background-color: #1f2c34;
-            padding: 40px;
-            margin: auto;
-            border-radius: 10px;
-            width: 80%;
-            text-align: center;
-        }
-        h1 { color: #00a884; margin-bottom: 30px; }
-        .input-group { margin-bottom: 20px; text-align: left; }
-        label { display: block; margin-bottom: 8px; color: #8696a0; font-size: 14px; }
-        .login-input {
-            width: 100%; padding: 12px; border: 1px solid #3d4a52;
-            border-radius: 5px; background-color: #2a3942; color: white;
-            box-sizing: border-box; outline: none;
-        }
-        .login-btn {
-            width: 100%; padding: 12px; border: none; border-radius: 5px;
-            background-color: #00a884; color: white; font-size: 16px; font-weight: bold; cursor: pointer;
-        }
+  <!-- Firebase Compat SDKs (No import/module errors) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-        /* Common Header */
-        .app-header {
-            background-color: #202c33; padding: 15px 20px; display: flex;
-            justify-content: space-between; align-items: center;
-        }
-        .app-title { color: #00a884; font-size: 20px; font-weight: bold; }
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0b141a; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .app-shell { width: 100%; max-width: 430px; height: 100vh; background: #ffffff; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 25px rgba(0,0,0,0.4); }
+    .screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+    .screen.active { display: flex; }
 
-        /* 2. Contact List Screen */
-        .search-bar { background-color: #2a3942; padding: 10px 20px; }
-        .search-input {
-            width: 100%; padding: 10px; background-color: #111a21;
-            border: 1px solid #3d4a52; border-radius: 5px; color: white;
-            box-sizing: border-box; outline: none;
-        }
-        .contact-list { flex: 1; overflow-y: auto; padding: 10px 0; }
-        .contact-item {
-            display: flex; align-items: center; padding: 12px 20px;
-            border-bottom: 1px solid #202c33; cursor: pointer;
-        }
-        .contact-item:hover { background-color: #202c33; }
-        .avatar {
-            width: 45px; height: 45px; border-radius: 50%; background-color: #00a884;
-            color: white; display: flex; justify-content: center; align-items: center;
-            font-weight: bold; margin-right: 15px; font-size: 18px;
-        }
-        .contact-info .name { font-weight: bold; color: white; font-size: 16px; }
-        .contact-info .status { font-size: 12px; color: #8696a0; margin-top: 2px; }
+    /* LOGIN SCREEN (Blue Theme) */
+    #authScreen {
+      background: radial-gradient(circle at top left, #0052d4, #001f5c 55%, #0039a6 100%);
+      color: #fff; padding: 28px 22px; justify-content: center; align-items: center; overflow-y: auto;
+    }
+    .logo-box { width: 74px; height: 74px; border-radius: 20px; background: linear-gradient(135deg, #00f298, #00c86f); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0, 242, 152, 0.35); margin-bottom: 12px; }
+    .logo-box svg { width: 42px; height: 42px; fill: #fff; }
+    .brand-title { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+    .brand-title span { color: #00e676; }
+    .brand-sub { font-size: 13px; color: #cbd5e1; margin: 6px 0 20px; }
+    .auth-card { width: 100%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 22px; padding: 22px 18px; backdrop-filter: blur(10px); }
+    .auth-card h2 { text-align: center; font-size: 24px; margin-bottom: 4px; }
+    .auth-card p { text-align: center; font-size: 13px; color: #dbeafe; margin-bottom: 16px; }
+    .input-group { position: relative; margin-bottom: 12px; }
+    .input-group input {
+      width: 100%; padding: 13px 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.45);
+      background: rgba(0, 20, 60, 0.35); color: #fff; font-size: 14px; outline: none;
+    }
+    .input-group input::placeholder { color: #cbd5e1; }
+    .input-group input:focus { border-color: #00e676; }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 999px; border: none; background: linear-gradient(90deg, #00e676, #00c853);
+      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; box-shadow: 0 6px 16px rgba(0, 200, 83, 0.4);
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .toggle-auth { text-align: center; margin-top: 14px; font-size: 13px; color: #e2e8f0; cursor: pointer; text-decoration: underline; }
+    .error-msg { color: #ff8a80; font-size: 12px; text-align: center; margin-top: 8px; min-height: 16px; }
 
-        /* Permission Overlay */
-        .overlay {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(17, 26, 33, 0.95);
-            display: flex; flex-direction: column; justify-content: center;
-            align-items: center; padding: 40px; text-align: center; z-index: 20;
-        }
-        .permission-btn {
-            padding: 15px 30px; background-color: #00a884; color: white;
-            border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px;
-        }
+    /* HOME SCREEN (Green Header) */
+    .top-header { background: #075e54; color: #fff; padding: 14px 16px 0; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header-brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+    .header-brand span { color: #00e676; }
+    .mini-logo { width: 32px; height: 32px; border-radius: 9px; background: #00e676; display: flex; align-items: center; justify-content: center; }
+    .header-actions { display: flex; gap: 14px; align-items: center; }
+    .icon-btn { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; }
+    .top-tabs { display: flex; justify-content: space-around; }
+    .top-tab { flex: 1; text-align: center; padding: 10px 0; font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.75); border-bottom: 3px solid transparent; cursor: pointer; }
+    .top-tab.active { color: #fff; border-bottom-color: #fff; }
 
-        /* 3. Chat Screen */
-        .chat-header { background-color: #202c33; padding: 10px 15px; display: flex; align-items: center; }
-        .back-arrow { color: #00a884; font-size: 24px; margin-right: 15px; cursor: pointer; }
-        .chat-area { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
-        .message {
-            max-width: 75%; margin-bottom: 15px; padding: 10px 15px;
-            border-radius: 8px; font-size: 14px; position: relative;
-        }
-        .received { align-self: flex-start; background-color: #202c33; color: white; border-top-left-radius: 0; }
-        .sent { align-self: flex-end; background-color: #005c4b; color: white; border-top-right-radius: 0; }
-        .msg-time { font-size: 10px; color: #8696a0; display: block; text-align: right; margin-top: 5px; }
+    /* SEARCH BAR */
+    .search-bar-wrap { padding: 8px 12px; background: #f0f2f5; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; }
+    .search-bar-wrap input { flex: 1; padding: 9px 14px; border-radius: 999px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; }
+    .search-bar-wrap button { padding: 0 14px; border-radius: 999px; border: none; background: #00a884; color: #fff; font-weight: 600; cursor: pointer; }
 
-        .input-bar { background-color: #202c33; padding: 10px 15px; display: flex; align-items: center; }
-        .msg-input {
-            flex: 1; background-color: #2a3942; border: none; padding: 12px 15px;
-            border-radius: 25px; color: white; outline: none; margin: 0 10px;
-        }
-        .icon-btn {
-            background: none; border: none; color: #8696a0; font-size: 22px;
-            cursor: pointer; padding: 5px; display: flex; align-items: center;
-        }
-        .send-btn {
-            background-color: #00a884; color: white; border: none; width: 45px;
-            height: 45px; border-radius: 50%; cursor: pointer; display: flex;
-            justify-content: center; align-items: center; font-size: 20px;
-        }
-    </style>
+    /* STATUS STRIP */
+    .status-strip { display: flex; gap: 12px; padding: 12px 14px; overflow-x: auto; border-bottom: 1px solid #f1f5f9; }
+    .status-item { display: flex; flex-direction: column; align-items: center; min-width: 58px; font-size: 12px; color: #334155; }
+    .status-ring { width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid #00c853; padding: 2px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; background: #e2e8f0; font-weight: 700; color: #075e54; }
+
+    /* CHAT LIST */
+    .list-container { flex: 1; overflow-y: auto; }
+    .chat-row { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f1f5f9; cursor: pointer; gap: 12px; }
+    .chat-row:hover { background: #f8fafc; }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; background: #075e54; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .chat-name { font-weight: 700; font-size: 15px; color: #0f172a; }
+    .chat-time { font-size: 11px; color: #64748b; }
+    .chat-preview { font-size: 13px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* FLOATING ACTION BUTTON */
+    .fab { position: absolute; right: 18px; bottom: 72px; width: 54px; height: 54px; border-radius: 50%; background: #00c853; color: #fff; border: none; font-size: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { display: flex; border-top: 1px solid #e2e8f0; background: #fff; padding: 6px 0; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #64748b; cursor: pointer; gap: 2px; }
+    .nav-item.active { color: #00a884; font-weight: 700; }
+
+    /* CHAT CONVERSATION SCREEN */
+    #chatScreen { background: #efeae2; }
+    .chat-header { background: #075e54; color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+    .back-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding-right: 4px; }
+    .chat-header-info { flex: 1; }
+    .chat-header-info h4 { font-size: 16px; }
+    .chat-header-info small { font-size: 12px; color: #a7f3d0; }
+    .messages-area { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .msg-bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; position: relative; word-wrap: break-word; }
+    .msg-in { background: #ffffff; align-self: flex-start; border-top-left-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .msg-out { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .msg-meta { font-size: 10px; color: #64748b; text-align: right; margin-top: 3px; }
+
+    /* BOTTOM MESSAGE INPUT BAR (Matches your mockup) */
+    .chat-input-bar { padding: 8px 10px; background: #f0f2f5; display: flex; align-items: center; gap: 8px; }
+    .input-pill { flex: 1; background: #fff; border-radius: 999px; display: flex; align-items: center; padding: 6px 12px; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .input-pill input { flex: 1; border: none; outline: none; font-size: 14px; padding: 6px 2px; }
+    .media-icon { background: none; border: none; color: #54656f; font-size: 18px; cursor: pointer; }
+    .send-circle { width: 44px; height: 44px; border-radius: 50%; background: #00a884; border: none; color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* PROFILE / YOU TAB */
+    .profile-box { padding: 24px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .profile-box input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; }
+    .btn-logout { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #ef4444; color: #fff; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #64748b; font-size: 14px; }
+  </style>
 </head>
 <body>
 
-<div class="phone-frame">
-    <!-- Screen 1: Login -->
-    <div id="loginScreen" class="screen active">
-        <div class="login-card">
-            <h1>AmigoChat</h1>
-            <div class="input-group">
-                <label>Enter your name</label>
-                <input type="text" id="nameInput" class="login-input" placeholder="John Doe">
-            </div>
-            <div class="input-group">
-                <label>Enter email</label>
-                <input type="email" id="emailInput" class="login-input" placeholder="john@example.com">
-            </div>
-            <div class="input-group">
-                <label>Enter a 6-digit password</label>
-                <input type="password" id="passInput" class="login-input" maxlength="6" placeholder="******">
-            </div>
-            <button class="login-btn" onclick="handleAuth()">Login / Register</button>
+<div class="app-shell">
+  <!-- 1. AUTH SCREEN -->
+  <div id="authScreen" class="screen active">
+    <div class="logo-box">
+      <svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.1 1 4 2.7 5.4L3.5 21l4.9-2.2c1.1.3 2.3.5 3.6.5 5.5 0 10-3.6 10-8s-4.5-8.3-10-8.3zm-4 9a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zm4 0a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zm4 0a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4z"/></svg>
+    </div>
+    <div class="brand-title">Amigo<span>Chat</span></div>
+    <div class="brand-sub">Connect with everyone</div>
+
+    <div class="auth-card">
+      <h2 id="authHeading">Welcome!</h2>
+      <p id="authSub">आपकी अपनी Chat Application</p>
+
+      <div id="registerFields">
+        <div class="input-group">
+          <input type="text" id="regName" placeholder="Your Name (उदा. Tabrej)" />
         </div>
+        <div class="input-group">
+          <input type="tel" id="regPhone" maxlength="10" placeholder="Mobile Number (10 digits)" />
+        </div>
+      </div>
+
+      <div class="input-group">
+        <input type="email" id="authEmail" placeholder="Email Address" />
+      </div>
+      <div class="input-group">
+        <input type="password" id="authPass" maxlength="6" placeholder="6-Digit Password" />
+      </div>
+
+      <button id="authSubmitBtn" class="btn-primary" onclick="handleAuth()">Create Account</button>
+      <div id="authError" class="error-msg"></div>
+      <div id="authToggle" class="toggle-auth" onclick="toggleAuthMode()">पहले से अकाउंट है? Login करें</div>
+    </div>
+  </div>
+
+  <!-- 2. HOME SCREEN -->
+  <div id="homeScreen" class="screen">
+    <div class="top-header">
+      <div class="header-row">
+        <div class="header-brand">
+          <div class="mini-logo">💬</div>
+          <div>Amigo<span>Chat</span></div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="focusSearch()" title="Search Number">🔍</button>
+        </div>
+      </div>
+      <div class="top-tabs">
+        <div class="top-tab active" onclick="switchTopTab('chats', this)">Chats</div>
+        <div class="top-tab" onclick="switchTopTab('status', this)">Status</div>
+        <div class="top-tab" onclick="switchTopTab('calls', this)">Calls</div>
+      </div>
     </div>
 
-    <!-- Screen 2: Contact List with Permission Overlay -->
-    <div id="contactScreen" class="screen">
-        <div id="permissionOverlay" class="overlay">
-            <h2>AmigoChat में आपका स्वागत है</h2>
-            <p>अपने दोस्तों से जुड़ने के लिए कृपया कांटेक्ट एक्सेस की अनुमति दें。</p>
-            <button class="permission-btn" onclick="grantPermission()">अनुमति दें</button>
-        </div>
-        <div class="app-header">
-            <div class="app-title">AmigoChat</div>
-        </div>
-        <div class="search-bar">
-            <input type="text" class="search-input" placeholder="Search contacts..." onkeyup="searchContacts()">
-        </div>
-        <div class="contact-list" id="contactList">
-            <div class="contact-item" onclick="openChat('Rajnish Sahu')">
-                <div class="avatar">R</div>
-                <div class="contact-info">
-                    <div class="name">Rajnish Sahu</div>
-                    <div class="status">Available</div>
-                </div>
-            </div>
-            <div class="contact-item" onclick="openChat('Gemini')">
-                <div class="avatar" style="background-color: #4285F4;">G</div>
-                <div class="contact-info">
-                    <div class="name">Gemini</div>
-                    <div class="status">Online</div>
-                </div>
-            </div>
-        </div>
+    <!-- Search User by Mobile Number -->
+    <div class="search-bar-wrap">
+      <input type="tel" id="searchPhoneInput" maxlength="10" placeholder="मोबाइल नंबर से नया दोस्त खोजें..." />
+      <button onclick="searchUserByPhone()">Chat</button>
     </div>
 
-    <!-- Screen 3: Active Chat -->
-    <div id="chatScreen" class="screen">
-        <div class="chat-header">
-            <span class="back-arrow" onclick="goBackToContacts()">&#8592;</span>
-            <div class="avatar" id="chatAvatar">R</div>
-            <div class="contact-info">
-                <div class="name" id="chatName">Rajnish Sahu</div>
-                <div class="status">Online</div>
-            </div>
+    <!-- Chats Tab Content -->
+    <div id="tabChats" class="list-container">
+      <div class="status-strip">
+        <div class="status-item">
+          <div class="status-ring" id="myStatusAvatar">+</div>
+          <span>My Status</span>
         </div>
-        <div class="chat-area" id="chatArea">
-            <div class="message received">
-                Hello! How can I help you today?
-                <span class="msg-time">10:00 AM</span>
-            </div>
-        </div>
-        <div class="input-bar">
-            <button class="icon-btn" title="Attach">📎</button>
-            <input type="text" class="msg-input" id="messageInput" placeholder="Type a message...">
-            <button class="icon-btn" title="Voice">🎤</button>
-            <button class="icon-btn" title="Camera">📷</button>
-            <button class="send-btn" onclick="sendMessage()">&#10148;</button>
-        </div>
+      </div>
+      <div id="chatList">
+        <div class="empty-state">ऊपर 10-अंकों का मोबाइल नंबर डालकर अपनी पहली चैट शुरू करें।</div>
+      </div>
     </div>
+
+    <!-- Status / Calls / You Views -->
+    <div id="tabStatus" class="list-container" style="display:none;">
+      <div class="empty-state">अभी कोई नया स्टेटस अपडेट नहीं है।</div>
+    </div>
+
+    <div id="tabCalls" class="list-container" style="display:none;">
+      <div class="empty-state">कॉल हिस्ट्री खाली है।</div>
+    </div>
+
+    <div id="tabYou" class="list-container" style="display:none;">
+      <div class="profile-box">
+        <div class="avatar" id="profileAvatar" style="width:72px;height:72px;font-size:28px;">U</div>
+        <div id="profilePhoneDisplay" style="font-weight:700;color:#075e54;"></div>
+        <div id="profileEmailDisplay" style="font-size:13px;color:#64748b;"></div>
+        <input type="text" id="editNameInput" placeholder="अपना नाम बदलें" />
+        <button class="btn-primary" style="border-radius:10px;" onclick="updateProfileName()">नाम सेव करें</button>
+        <button class="btn-logout" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+
+    <button class="fab" onclick="focusSearch()" title="New Chat">💬</button>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="switchBottomNav('chats', this)"><span>💬</span><span>Chats</span></div>
+      <div class="nav-item" onclick="switchBottomNav('status', this)"><span>⭕</span><span>Status</span></div>
+      <div class="nav-item" onclick="switchBottomNav('calls', this)"><span>📞</span><span>Calls</span></div>
+      <div class="nav-item" onclick="switchBottomNav('you', this)"><span>👤</span><span>You</span></div>
+    </div>
+  </div>
+
+  <!-- 3. CHAT CONVERSATION SCREEN -->
+  <div id="chatScreen" class="screen">
+    <div class="chat-header">
+      <button class="back-btn" onclick="closeChat()">←</button>
+      <div class="avatar" id="peerAvatar" style="width:38px;height:38px;font-size:15px;">R</div>
+      <div class="chat-header-info">
+        <h4 id="peerName">User</h4>
+        <small id="peerPhone">Online</small>
+      </div>
+    </div>
+
+    <div id="messagesArea" class="messages-area"></div>
+
+    <div class="chat-input-bar">
+      <div class="input-pill">
+        <input type="text" id="messageInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMessage()" />
+        <button class="media-icon" title="Gallery" onclick="alert('Media upload जल्द आ रहा है!')">🖼️</button>
+        <button class="media-icon" title="Camera" onclick="alert('Camera जल्द आ रहा है!')">📷</button>
+        <button class="media-icon" title="Voice" onclick="alert('Voice note जल्द आ रहा है!')">🎤</button>
+      </div>
+      <button class="send-circle" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
 </div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+<script>
+  // 1. Firebase Initialization (Exact Config from your screenshot)
+  const firebaseConfig = {
+    apiKey: "AIzaSyB_7GR9xJ6smpqMevdXQla0GuHyyYWrQCI",
+    authDomain: "amigo-chat-21023.firebaseapp.com",
+    projectId: "amigo-chat-21023",
+    storageBucket: "amigo-chat-21023.firebasestorage.app",
+    messagingSenderId: "186977673034",
+    appId: "1:186977673034:web:591cd2907563b0d2502bb3"
+  };
 
-    const firebaseConfig = {
-        apiKey: "AizaSyB_7GR9XJ6SMPqMevdXQlaGuHyyYwRQCI",
-        authDomain: "amigo-chat-21023.firebaseapp.com",
-        projectId: "amigo-chat-21023",
-        storageBucket: "amigo-chat-21023.appspot.com",
-        messagingSenderId: "186977673034",
-        appId: "1:186977673034:web:591cd2907563b0d2502bb3"
-    };
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const auth = firebase.auth();
+  const db = firebase.firestore();
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+  let isLoginMode = false;
+  let currentUser = null;
+  let currentUserProfile = null;
+  let activeChatId = null;
+  let activePeer = null;
+  let unsubscribeMessages = null;
+  let unsubscribeChatList = null;
 
-    window.handleAuth = async function() {
-        const name = document.getElementById('nameInput').value;
-        const email = document.getElementById('emailInput').value;
-        const password = document.getElementById('passInput').value;
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
 
-        if(!name || !email || !password) {
-            alert("कृपया सभी विवरण भरें।");
-            return;
-        }
+  function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('registerFields').style.display = isLoginMode ? 'none' : 'block';
+    document.getElementById('authHeading').textContent = isLoginMode ? 'Welcome Back!' : 'Welcome!';
+    document.getElementById('authSubmitBtn').textContent = isLoginMode ? 'Login' : 'Create Account';
+    document.getElementById('authToggle').textContent = isLoginMode ? 'नया अकाउंट बनाएं (Register)' : 'पहले से अकाउंट है? Login करें';
+    document.getElementById('authError').textContent = '';
+  }
 
-        try {
-            let userCredential;
-            try {
-                userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(userCredential.user, { displayName: name });
-                await sendEmailVerification(userCredential.user);
-                alert("Registration successful! Verification email sent.");
-            } catch (regError) {
-                userCredential = await signInWithEmailAndPassword(auth, email, password);
-            }
-            
-            document.getElementById('loginScreen').classList.remove('active');
-            document.getElementById('contactScreen').classList.add('active');
-        } catch (error) {
-            alert("Error: " + error.message);
-        }
+  async function handleAuth() {
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    const errEl = document.getElementById('authError');
+    const btn = document.getElementById('authSubmitBtn');
+    errEl.textContent = '';
+
+    if (!email || pass.length !== 6) {
+      errEl.textContent = 'सही ईमेल और 6-अंकों का पासवर्ड डालें।';
+      return;
     }
 
-    window.grantPermission = function() {
-        document.getElementById('permissionOverlay').style.display = 'none';
-    }
-
-    window.searchContacts = function() {
-        const query = document.querySelector('.search-input').value.toLowerCase();
-        const items = document.querySelectorAll('.contact-item');
-        items.forEach(item => {
-            const name = item.querySelector('.name').innerText.toLowerCase();
-            if(name.includes(query)) {
-                item.style.display = 'flex';
-            } else {
-                item.style.display = 'none';
-            }
+    btn.disabled = true;
+    try {
+      if (isLoginMode) {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } else {
+        const name = document.getElementById('regName').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        if (!name || !/^\d{10}$/.test(phone)) {
+          errEl.textContent = 'पूरा नाम और 10-अंकों का मोबाइल नंबर डालें।';
+          btn.disabled = false;
+          return;
+        }
+        const phoneCheck = await db.collection('users').where('phone', '==', phone).get();
+        if (!phoneCheck.empty) {
+          errEl.textContent = 'यह मोबाइल नंबर पहले से रजिस्टर्ड है।';
+          btn.disabled = false;
+          return;
+        }
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await db.collection('users').doc(cred.user.uid).set({
+          uid: cred.user.uid,
+          name: name,
+          phone: phone,
+          email: email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+      }
+    } catch (e) {
+      errEl.textContent = e.message;
+    } finally {
+      btn.disabled = false;
     }
+  }
 
-    window.openChat = function(contactName) {
-        document.getElementById('chatName').innerText = contactName;
-        document.getElementById('chatAvatar').innerText = contactName.charAt(0);
-        if(contactName === 'Gemini') {
-            document.getElementById('chatAvatar').style.backgroundColor = '#4285F4';
-        } else {
-            document.getElementById('chatAvatar').style.backgroundColor = '#00a884';
-        }
-        document.getElementById('contactScreen').classList.remove('active');
-        document.getElementById('chatScreen').classList.add('active');
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      currentUser = user;
+      const doc = await db.collection('users').doc(user.uid).get();
+      if (doc.exists) {
+        currentUserProfile = doc.data();
+      } else {
+        currentUserProfile = { uid: user.uid, name: user.email.split('@')[0], phone: '', email: user.email };
+      }
+      renderProfile();
+      listenChatList();
+      showScreen('homeScreen');
+    } else {
+      currentUser = null;
+      if (unsubscribeChatList) unsubscribeChatList();
+      showScreen('authScreen');
     }
+  });
 
-    window.goBackToContacts = function() {
-        document.getElementById('chatScreen').classList.remove('active');
-        document.getElementById('contactScreen').classList.add('active');
+  function renderProfile() {
+    const initial = (currentUserProfile.name || 'U')[0].toUpperCase();
+    document.getElementById('myStatusAvatar').textContent = initial;
+    document.getElementById('profileAvatar').textContent = initial;
+    document.getElementById('profilePhoneDisplay').textContent = currentUserProfile.phone ? '+91 ' + currentUserProfile.phone : '';
+    document.getElementById('profileEmailDisplay').textContent = currentUserProfile.email || '';
+    document.getElementById('editNameInput').value = currentUserProfile.name || '';
+  }
+
+  async function updateProfileName() {
+    const newName = document.getElementById('editNameInput').value.trim();
+    if (!newName || !currentUser) return;
+    await db.collection('users').doc(currentUser.uid).set({ name: newName }, { merge: true });
+    currentUserProfile.name = newName;
+    renderProfile();
+    alert('नाम अपडेट हो गया!');
+  }
+
+  function logoutUser() {
+    auth.signOut();
+  }
+
+  function focusSearch() {
+    switchBottomNav('chats', document.querySelectorAll('.nav-item')[0]);
+    document.getElementById('searchPhoneInput').focus();
+  }
+
+  async function searchUserByPhone() {
+    const phone = document.getElementById('searchPhoneInput').value.trim();
+    if (!/^\d{10}$/.test(phone)) {
+      alert('कृपया 10-अंकों का सही मोबाइल नंबर डालें।');
+      return;
     }
-
-    window.sendMessage = function() {
-        const input = document.getElementById('messageInput');
-        const text = input.value.trim();
-        if(text !== "") {
-            const chatArea = document.getElementById('chatArea');
-            const msg = document.createElement('div');
-            msg.className = 'message sent';
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            msg.innerHTML = `${text}<span class="msg-time">${time}</span>`;
-            chatArea.appendChild(msg);
-            input.value = '';
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
+    if (phone === currentUserProfile.phone) {
+      alert('आप अपना खुद का नंबर नहीं खोज सकते।');
+      return;
     }
-
-    document.getElementById('messageInput').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
-            window.sendMessage();
-        }
-    });
-</script>
-
-</body>
-</html>
+    const snap = await db.collection('users').where('phone', '==', phone).get();
+    if (snap.empty) {
+      alert('इस नंबर से कोई AmigoChat यूज़र नहीं मिला।');
+      return;
+    }
+    const peerData = snap.docs[0].data();
+    docu
